@@ -79,4 +79,13 @@ check('UI: calculator inputs bounded and results responsive in every calculator'
   assert.doesNotMatch(tools, /96_850|153\.2|pipValueForPosition|riskCalculations\.lotSize/);
 });
 
+check('Home FX calculator: currency dropdown strings update both selected currencies', () => {
+  const picker = readFileSync(new URL('../src/components/CurrencySelect.jsx', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/components/HeroSection.jsx', import.meta.url), 'utf8');
+  assert.match(picker, /onChange\(code\)/, 'CurrencySelect must supply a currency code string');
+  assert.match(home, /value=\{baseCurrency\}\s+onChange=\{setBaseCurrency\}/);
+  assert.match(home, /value=\{targetCurrency\}\s+onChange=\{setTargetCurrency\}/);
+  assert.doesNotMatch(home, /set(?:Base|Target)Currency\(curr\.code\)/);
+});
+
 console.log(`\nAll ${checks} calculator integrity checks passed.`);

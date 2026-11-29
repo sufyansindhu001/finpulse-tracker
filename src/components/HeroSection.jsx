@@ -321,7 +321,7 @@ export default function HeroSection({ rates }) {
                       </label>
                       <CurrencySelect
                         value={baseCurrency}
-                        onChange={(curr) => setBaseCurrency(curr.code)}
+                        onChange={setBaseCurrency}
                       />
                     </div>
 
@@ -343,7 +343,7 @@ export default function HeroSection({ rates }) {
                       </label>
                       <CurrencySelect
                         value={targetCurrency}
-                        onChange={(curr) => setTargetCurrency(curr.code)}
+                        onChange={setTargetCurrency}
                       />
                     </div>
 
