@@ -57,16 +57,17 @@ if (fs.existsSync(adsPath)) {
   failedTests++;
 }
 
-// 4. Check sitemap.xml
+// 4. Check sitemap.xml (16 indexable static pages excluding noindex /news + 20 bundled articles = 36)
 const sitemapPath = path.join(publicDir, 'sitemap.xml');
 if (fs.existsSync(sitemapPath)) {
   const sitemap = fs.readFileSync(sitemapPath, 'utf8');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  if (locs.length === 37) {
-    console.log(`[PASS] public/sitemap.xml contains exactly 37 canonical URLs.`);
+  const hasNoindexNews = locs.includes('https://www.fgcspot.com/news');
+  if (locs.length === 36 && !hasNoindexNews) {
+    console.log(`[PASS] public/sitemap.xml contains all 36 canonical indexable URLs (16 static + 20 articles; noindex /news excluded).`);
     passedTests++;
   } else {
-    console.error(`[FAIL] public/sitemap.xml has ${locs.length} URLs (expected 37)!`);
+    console.error(`[FAIL] public/sitemap.xml has ${locs.length} URLs (expected 36 canonical indexable URLs; hasNoindexNews=${hasNoindexNews})!`);
     failedTests++;
   }
 } else {

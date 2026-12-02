@@ -52,10 +52,17 @@ function renderInline(raw) {
 
 /** Minimal Markdown renderer; all author-provided text is escaped first. */
 export function renderMarkdown(content = '') {
-  const blocks = String(content).replace(/\r\n?/g, '\n').split(/\n\s*\n/);
+  const normalized = String(content)
+    .replace(/\r\n?/g, '\n')
+    .replace(/^(#{1,4}\s+[^\n]+)\n(?!\n)/gm, '$1\n\n');
+  const blocks = normalized.split(/\n\s*\n/);
   return blocks.map(block => {
-    const lines = block.trim().split('\n');
-    if (!block.trim()) return '';
+    const trimmed = block.trim();
+    const lines = trimmed.split('\n');
+    if (!trimmed) return '';
+    if (/^(?:---|\*\*\*)$/.test(trimmed)) {
+      return '<hr>';
+    }
     if (lines.length >= 2 && lines.every(line => /^\s*\|.*\|\s*$/.test(line)) && /^\s*\|[\s|:-]+\|\s*$/.test(lines[1])) {
       const cells = line => line.trim().slice(1, -1).split('|').map(cell => `<span>${renderInline(cell.trim())}</span>`);
       const head = cells(lines[0]).map(cell => `<th>${cell}</th>`).join('');
@@ -66,9 +73,12 @@ export function renderMarkdown(content = '') {
       return `<ul>${lines.map(line => `<li>${renderInline(line.replace(/^\s*[-*]\s/, ''))}</li>`).join('')}</ul>`;
     }
     if (lines.every(line => /^\s*\d+\.\s/.test(line))) {
-      return `<ol>${lines.map(line => `<li>${renderInline(line.replace(/^\s*\d+\.\s/, ''))}</li>`).join('')}</ol>`;
+      const firstMatch = lines[0].match(/^\s*(\d+)\.\s/);
+      const startNum = firstMatch ? Number(firstMatch[1]) : 1;
+      const startAttr = Number.isFinite(startNum) && startNum > 1 ? ` start="${startNum}"` : '';
+      return `<ol${startAttr}>${lines.map(line => `<li>${renderInline(line.replace(/^\s*\d+\.\s/, ''))}</li>`).join('')}</ol>`;
     }
-    const heading = block.trim().match(/^(#{1,4})\s+(.+)$/s);
+    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/s);
     if (heading && !heading[2].includes('\n')) {
       const level = Math.max(2, heading[1].length);
       return `<h${level}>${renderInline(heading[2])}</h${level}>`;
