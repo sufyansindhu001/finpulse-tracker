@@ -194,4 +194,52 @@ await test('rewrites preserve static research pages and provide dynamic fallback
   assert.ok(fs.readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8').includes('/api/live-sitemap'));
 });
 
+await test('live sitemap queries valid Supabase columns and skips unpublished drafts', async () => {
+  const original = globalThis.fetch;
+  let requestedUrl = '';
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url);
+    return {
+      ok: true,
+      json: async () => [
+        { slug: valid.slug, created_at: '2026-12-02T06:09:18Z', is_published: true },
+        { slug: 'hidden-draft-post', created_at: '2026-12-02T06:09:18Z', is_published: false }
+      ]
+    };
+  };
+  try {
+    const res = mockRes();
+    await liveSitemap({ method: 'GET' }, res);
+    assert.equal(res.statusCode, 200);
+    assert.ok(!requestedUrl.includes('updated_at'), 'must not select non-existent updated_at column');
+    assert.ok(requestedUrl.includes('is_published'));
+    assert.ok(res.body.includes(valid.slug));
+    assert.ok(!res.body.includes('hidden-draft-post'));
+  } finally { globalThis.fetch = original; }
+});
+
+await test('server Markdown preserves ordered list numbering, renders horizontal rules, and splits headings', () => {
+  const md = [
+    '### Subsection Title',
+    'Single-newline paragraph.',
+    '',
+    '---',
+    '',
+    '1. **First Source**',
+    '',
+    '[Source One](https://example.com/1)',
+    '',
+    '2. **Second Source**',
+    '',
+    '[Source Two](https://example.com/2)'
+  ].join('\n');
+  const html = renderMarkdown(md);
+  assert.ok(html.includes('<h3>Subsection Title</h3>'));
+  assert.ok(html.includes('<p>Single-newline paragraph.</p>'));
+  assert.ok(html.includes('<hr>'));
+  assert.ok(!html.includes('<p>---</p>'));
+  assert.ok(html.includes('<ol><li><strong>First Source</strong></li></ol>'));
+  assert.ok(html.includes('<ol start="2"><li><strong>Second Source</strong></li></ol>'));
+});
+
 console.log(`All ${checks} offline cross-device publishing checks passed.`);

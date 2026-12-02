@@ -166,7 +166,7 @@ function hasArticlesChanged(existingList, newList) {
   if (!Array.isArray(existingList) || !Array.isArray(newList)) return true;
   if (existingList.length !== newList.length) return true;
 
-  // Compare each article for ID, slug, image, title, summary, updated_at, and likes
+  // Compare each article for ID, slug, image, title, summary, excerpt, content, updated_at, and likes
   for (let i = 0; i < existingList.length; i++) {
     const a = existingList[i];
     const b = newList[i];
@@ -178,6 +178,8 @@ function hasArticlesChanged(existingList, newList) {
       a?.featuredImage !== b?.featuredImage ||
       a?.title !== b?.title ||
       a?.summary !== b?.summary ||
+      a?.excerpt !== b?.excerpt ||
+      a?.content !== b?.content ||
       a?.likes !== b?.likes ||
       a?.updated_at !== b?.updated_at
     ) {

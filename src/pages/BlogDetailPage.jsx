@@ -676,7 +676,12 @@ function BlogDetailPageContent() {
 
         {/* Full Article Content */}
         <div className="text-slate-700 dark:text-[#A8B3C2] text-base leading-relaxed space-y-6">
-          {(article.content || '').replace(/\n(?=\d+\.\s)/g, '\n\n').split('\n\n').map((paragraph, idx) => {
+          {(article.content || '')
+            .replace(/\r\n?/g, '\n')
+            .replace(/^(#{1,4}\s+[^\n]+)\n(?!\n)/gm, '$1\n\n')
+            .replace(/\n(?=\d+\.\s)/g, '\n\n')
+            .split(/\n\s*\n/)
+            .map((paragraph, idx) => {
             const trimmed = paragraph.trim();
             if (!trimmed) return null;
 
@@ -729,7 +734,7 @@ function BlogDetailPageContent() {
             if (trimmed.startsWith('# ')) {
               return (
                 <h2 key={idx} className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white pt-6 pb-2 border-b border-slate-200 dark:border-white/10">
-                  {trimmed.replace(/^#\s*/, '')}
+                  {formatInlineText(trimmed.replace(/^#\s*/, ''))}
                 </h2>
               );
             }
@@ -738,25 +743,25 @@ function BlogDetailPageContent() {
             if (trimmed.startsWith('## ')) {
               return (
                 <h2 key={idx} className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white pt-6 pb-2 border-b border-slate-200 dark:border-white/10">
-                  {trimmed.replace(/^##\s*/, '')}
+                  {formatInlineText(trimmed.replace(/^##\s*/, ''))}
                 </h2>
               );
             }
 
             // Subheadings (H4)
-            if (trimmed.startsWith('####')) {
+            if (trimmed.startsWith('#### ')) {
               return (
                 <h4 key={idx} className="text-base sm:text-lg font-bold text-slate-900 dark:text-white pt-3 pb-1">
-                  {trimmed.replace(/^####\s*/, '')}
+                  {formatInlineText(trimmed.replace(/^####\s*/, ''))}
                 </h4>
               );
             }
 
             // Headings (H3)
-            if (trimmed.startsWith('###')) {
+            if (trimmed.startsWith('### ')) {
               return (
                 <h3 key={idx} className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white pt-5 pb-1">
-                  {trimmed.replace(/^###\s*/, '')}
+                  {formatInlineText(trimmed.replace(/^###\s*/, ''))}
                 </h3>
               );
             }
@@ -794,12 +799,12 @@ function BlogDetailPageContent() {
                     <div className="space-y-2 flex-1 text-slate-700 dark:text-[#A8B3C2] text-sm sm:text-base leading-relaxed">
                       {lines.map((line, bIdx) => {
                         const trimmedLine = line.trim();
-                        if (trimmedLine.startsWith('-') || trimmedLine.startsWith('*')) {
+                        if (/^[*•-]\s/.test(trimmedLine)) {
                           return (
                             <div key={bIdx} className="flex items-start gap-2.5 pl-3 py-0.5 text-xs sm:text-sm">
                               <span className="text-[#00E676] font-bold shrink-0 mt-0.5">&bull;</span>
                               <span className="text-slate-600 dark:text-[#A8B3C2] leading-relaxed">
-                                {formatInlineText(trimmedLine.replace(/^[*•-]\s*/, ''))}
+                                {formatInlineText(trimmedLine.replace(/^[*•-]\s+/, ''))}
                               </span>
                             </div>
                           );
@@ -816,19 +821,29 @@ function BlogDetailPageContent() {
               }
             }
 
-            // Bullet Lists
-            if (trimmed.startsWith('*') || trimmed.startsWith('-') || trimmed.includes('\n*') || trimmed.includes('\n-')) {
-              const lines = trimmed.split('\n').filter(l => l.trim().length > 0);
+            // Bullet Lists (strictly require delimiter followed by whitespace so **bold** and *italic* are never treated as bullets)
+            const blockLines = trimmed.split('\n').filter(l => l.trim().length > 0);
+            if (blockLines.some(l => /^\s*[*•-]\s/.test(l))) {
               return (
                 <div key={idx} className="my-4 pl-4 border-l-2 border-[#00E676]/50 space-y-2.5 py-1">
-                  {lines.map((line, lIdx) => (
-                    <div key={lIdx} className="flex items-start gap-2.5 text-sm sm:text-base">
-                      <span className="text-[#00E676] font-bold shrink-0 mt-0.5">&bull;</span>
-                      <span className="text-slate-600 dark:text-[#A8B3C2] leading-relaxed">
-                        {formatInlineText(line.replace(/^[*•-]\s*/, ''))}
-                      </span>
-                    </div>
-                  ))}
+                  {blockLines.map((line, lIdx) => {
+                    const cleanLine = line.trim();
+                    if (/^[*•-]\s/.test(cleanLine)) {
+                      return (
+                        <div key={lIdx} className="flex items-start gap-2.5 text-sm sm:text-base">
+                          <span className="text-[#00E676] font-bold shrink-0 mt-0.5">&bull;</span>
+                          <span className="text-slate-600 dark:text-[#A8B3C2] leading-relaxed">
+                            {formatInlineText(cleanLine.replace(/^[*•-]\s+/, ''))}
+                          </span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <p key={lIdx} className="font-semibold text-slate-900 dark:text-white leading-relaxed">
+                        {formatInlineText(cleanLine)}
+                      </p>
+                    );
+                  })}
                 </div>
               );
             }

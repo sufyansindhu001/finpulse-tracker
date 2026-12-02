@@ -13,6 +13,7 @@ export function renderLiveSitemap(articles) {
   const seen = new Set();
   const lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
   for (const article of articles) {
+    if (article?.is_published === false) continue;
     const slug = article?.slug;
     if (!slug || !/^[a-z0-9][a-z0-9-]{0,198}[a-z0-9]$/.test(slug) || seen.has(slug)) continue;
     seen.add(slug);
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/articles?select=slug,created_at,updated_at&order=created_at.desc&limit=1000`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/articles?select=slug,created_at,is_published&order=created_at.desc&limit=1000`, {
       signal: AbortSignal.timeout(7000),
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, Accept: 'application/json' }
     });
